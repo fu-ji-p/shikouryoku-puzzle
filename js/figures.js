@@ -33,10 +33,10 @@
 
   var FIG = PZ.FIG = {
     "slots": function (p) {
-      var n = p.labels.length, c = Math.min(58, Math.floor(320 / n)), w = n * c + 4, gr = svg(w, 84);
+      var n = p.labels.length, c = Math.min(58, Math.floor(320 / n)), w = n * c + 4, gr = svg(w, 88);
       p.labels.forEach(function (lb, i) {
         gr.appendChild(s("rect", { x: 2 + i * c, y: 2, width: c, height: 56, fill: "#fff", stroke: INK, "stroke-width": 1.5 }));
-        txt(gr, 2 + i * c + c / 2, 72, lb, 12, { fill: SUB });
+        txt(gr, 2 + i * c + c / 2, 76, lb, 12, { fill: SUB });
       });
       return gr;
     },

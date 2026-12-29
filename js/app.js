@@ -18,6 +18,16 @@
 
   // ---------- 記録の保存 ----------
   var saveOk = true;
+  // 2026-12-29 14:30 より前は、答えの欄が複数ある問題に2けたまでしか入らず、3けたの答えは必ず不正解になった。
+  // その記録は成績に入れず、removed に取っておく。
+  function byDigitBug(r) {
+    var p = r.problem;
+    return !r.correct && r.at < "2026-12-29T05:30:00.000Z" && p.type === "numlogic" && p.sub === "diff" && p.answer.correct.some(function (v) { return String(v).length > 2; });
+  }
+  function dropBugRecords(s) {
+    var out = s.records.filter(byDigitBug);
+    if (out.length) { s.records = s.records.filter(function (r) { return !byDigitBug(r); }); s.removed = (s.removed || []).concat(out); }
+  }
   function freshState() { return { v: 1, deviceId: Math.random().toString(36).slice(2, 10), seq: 0, records: [], reviews: [], levels: {}, session: null, todayDone: "", course: "high", stash: {}, done: {}, todayLevel: {} }; }
   function load() {
     var s = null;
@@ -26,14 +36,17 @@
     // コースができる前の記録は、全部「高学年用」のもの
     if (!s.course) { s.course = "high"; s.stash = {}; s.done = { high: s.todayDone }; }
     if (!s.todayLevel) s.todayLevel = {};
+    dropBugRecords(s);
     return s;
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); saveOk = true; } catch (e) { saveOk = false; } }
-  var S = load();
+  var S = load(); save();
 
   // ---------- 学年のコース ----------
   function isKids() { return S.course === "kinder" || S.course === "low"; }
   function T() { return !isKids() ? PZ.TEXT.high : PZ.TEXT.kids; }
+  // 低学年用・幼稚園児用の画面では、漢字に振り仮名を付ける(保護者画面には付けない)
+  function ruby(node) { if (isKids()) PZ.addRuby(node); }
   function courseTypes() { return PZ.typesOf(S.course); }
   function inCourse(p) { var t = PZ.byId[p.type]; return (t ? t.course : "high") === S.course; }
   // コースをかえる。とちゅうの問題は、コースごとに取っておく
@@ -172,6 +185,7 @@
     }));
     body.appendChild(c2);
     var lr = el("p", "linkrow"); lr.appendChild(btn("おうちの方へ", "ghost", showParent)); body.appendChild(lr);
+    PZ.addRuby(cs); ruby($("home"));
   }
 
   // ---------- 出題 ----------
@@ -211,12 +225,12 @@
     if (cur.input === null) cur.input = emptyInput(p);
     activeField = 0;
     renderAnswer(); renderHints(); setMsg(""); resetGive();
-    setPen(false); inkResize();
+    ruby($("play")); setPen(false); inkResize();
     timing = true; tStart = Date.now();
   }
   var giveArmed = false;
   function resetGive() { giveArmed = false; $("giveUp").textContent = T().giveUp; }
-  function setMsg(t, ng) { var m = $("msg"); m.textContent = t; m.className = "msg" + (ng ? " ng" : ""); }
+  function setMsg(t, ng) { var m = $("msg"); m.textContent = t; m.className = "msg" + (ng ? " ng" : ""); ruby(m); }
   function renderHints() {
     var p = curProblem(), cur = S.session.cur, box = clear($("hints"));
     for (var i = 0; i < cur.hints; i++) {
@@ -224,7 +238,7 @@
     }
     var left = p.hints.length - cur.hints;
     $("hintBtn").textContent = T().hintBtn(left);
-    $("hintBtn").disabled = !left;
+    $("hintBtn").disabled = !left; ruby(box);
   }
 
   // ---------- 答えの入れ方 ----------
@@ -249,7 +263,7 @@
   function typeDigit(s, d) { if (d === "del") return s.slice(0, -1); return s.length >= PZ.MAX_DIGITS ? s : s + d; }
   // 数字を1つ入れる。いっぱいで入らないときは、だまって捨てずに知らせる
   function enterDigit(s, d, put) { var v = typeDigit(s, d), full = d !== "del" && v === s; put(v); changed(); if (full) setMsg(T().full(PZ.MAX_DIGITS)); }
-  function changed() { save(); renderAnswer(); setMsg(""); resetGive(); }
+  function changed() { save(); renderAnswer(); ruby($("answerUI")); setMsg(""); resetGive(); }
   function renderAnswer() {
     var p = curProblem(), a = p.answer, cur = S.session.cur, box = clear($("answerUI"));
     if (a.format === "number") {
@@ -291,7 +305,7 @@
           w.appendChild(o2);
         } else {
           hasNum = true;
-          var b3 = btn((cur.input[i] || "\u00a0\u00a0") + " " + (f.unit || ""), null, function () { activeField = i; renderAnswer(); });
+          var b3 = btn((cur.input[i] || "\u00a0\u00a0") + " " + (f.unit || ""), null, function () { activeField = i; renderAnswer(); ruby($("answerUI")); });
           b3.setAttribute("aria-pressed", String(activeField === i)); b3.style.minWidth = "110px";
           var o3 = el("div", "opts"); o3.appendChild(b3); w.appendChild(o3);
         }
@@ -420,6 +434,7 @@
     if (o.nextReview) body.appendChild(el("p", "note", x.nextReview(o.correct, jpDate(o.nextReview))));
     var det = el("details"); det.appendChild(el("summary", null, x.again)); det.appendChild(problemView(p, false)); body.appendChild(det);
     $("next").textContent = ses.idx + 1 < ses.queue.length ? x.next : x.toResult;
+    ruby($("explain"));
   }
   function next() {
     var ses = S.session;
@@ -439,6 +454,7 @@
     body.appendChild(ul);
     body.appendChild(el("p", "note", T().legend));
     if (miss) body.appendChild(el("p", null, T().missNote));
+    ruby($("result"));
   }
 
   // ---------- 書き込み(メモ) ----------
@@ -511,6 +527,8 @@
     tb.appendChild(bd); wrap.appendChild(tb); c.appendChild(wrap);
     c.appendChild(el("p", "note", "「ひとりで正解」は、ヒントを使わず1回目で正解した割合です。「正解」には2回目の正解もふくみます。「苦手」は、5問以上解いた型のうち、ひとりで正解が半分より少ないか、ほかの型よりはっきり低い型です。"));
     c.appendChild(el("p", null, weakNames.length ? "苦手な型:" + weakNames.join("、") + "。「今日の5問」で多めに出ます。" : recs.length ? "今のところ、目立って苦手な型はありません。" : "まだ記録がありません。"));
+    var nr = (S.removed || []).filter(function (r) { return inCourse(r.problem); }).length;
+    if (nr) c.appendChild(el("p", "note", "3けたの答えが入力できない不具合で不正解になった「数の推理」の記録 " + nr + "問は、成績から外しました。"));
     c.appendChild(el("p", "note", "ほかの学年用の成績は、ホームで学年を切りかえてから開くと見られます。"));
     body.appendChild(c);
 
@@ -601,10 +619,11 @@
   function mergeData(d) {
     if (!d || d.app !== APP || !Array.isArray(d.records) || !Array.isArray(d.reviews)) throw new Error("このアプリの記録ファイルではありません。");
     var have = {}, added = 0, dup = 0;
-    S.records.forEach(function (r) { have[r.rid] = true; });
+    S.records.concat(S.removed || []).forEach(function (r) { have[r.rid] = true; });
     d.records.forEach(function (r) {
       if (!r || !r.rid || !r.problem || !r.problem.type) return;
       if (have[r.rid]) { dup++; return; }
+      if (byDigitBug(r)) return;
       have[r.rid] = true; S.records.push(r); added++;
     });
     S.records.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : 0; });

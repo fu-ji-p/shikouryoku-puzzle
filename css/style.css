@@ -166,3 +166,9 @@ table.stats td:first-child { white-space: normal; }
   .agrid button, .agrid span { width: 48px; } .agrid button { height: 48px; }
   .keypad button { font-size: 20px; }
 }
+
+/* 振り仮名 */
+ruby { ruby-position: over; }
+rt { font-size: 0.5em; font-weight: 500; line-height: 1.1; letter-spacing: 0; user-select: none; -webkit-user-select: none; }
+.courses rt { font-size: 9px; }
+.kids .q, .kids ol.cond, .kids .hint, .kids ol.exp { line-height: 2; }

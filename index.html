@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>思考力パズル</title>
+<meta name="claude:search" content="小学生向けの思考力パズルの練習アプリ。条件の推理、数の当てはめ、場合の数、立体・空間の4つの型の問題を、毎回新しく作って出す。ヒントを1つずつ見て、図の上にペンで書きこみながら解き、まちがえた問題は日をあけて復習する。黄色い背景に大きなボタンの、スマホとタブレット向けの画面。頭の体操、算数パズル、論理パズル。">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="app">
+  <section id="home" class="screen">
+    <h1>思考力パズル</h1>
+    <p class="today" id="todayLabel"></p>
+    <div id="homeBody"></div>
+  </section>
+
+  <section id="play" class="screen" hidden>
+    <div class="topbar">
+      <button type="button" class="ghost" id="quit">やめる</button>
+      <div class="dots" id="dots"></div>
+      <span class="tag" id="playTag"></span>
+    </div>
+    <div class="playgrid">
+      <div class="col-work">
+        <div class="pentools">
+          <button type="button" id="penToggle" aria-pressed="false">ペンで書く</button>
+          <button type="button" class="ghost" id="penUndo">1つもどす</button>
+          <button type="button" class="ghost" id="penClear">全部消す</button>
+        </div>
+        <div class="work" id="work">
+          <div id="workBody"></div>
+          <canvas id="ink"></canvas>
+        </div>
+      </div>
+      <div class="col-answer">
+        <div class="card">
+          <h2 class="label">答え</h2>
+          <div id="answerUI"></div>
+          <p id="msg" class="msg" role="status"></p>
+          <button type="button" class="primary" id="submit">答える</button>
+        </div>
+        <div class="card">
+          <div class="row">
+            <button type="button" id="hintBtn">ヒントを見る</button>
+            <button type="button" class="ghost" id="giveUp">分からない</button>
+          </div>
+          <div id="hints"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="explain" class="screen" hidden>
+    <div class="topbar"><div class="dots" id="dots2"></div></div>
+    <div class="card" id="explainBody"></div>
+    <button type="button" class="primary" id="next">次の問題へ</button>
+  </section>
+
+  <section id="result" class="screen" hidden>
+    <h1 id="resultTitle">おつかれさま</h1>
+    <div class="card" id="resultBody"></div>
+    <button type="button" class="primary" id="toHome">ホームへ</button>
+  </section>
+
+  <section id="parent" class="screen" hidden>
+    <div class="topbar"><button type="button" class="ghost" id="parentBack">ホームへ</button><span class="tag">保護者画面</span></div>
+    <div id="parentBody"></div>
+  </section>
+</main>
+<script src="js/core.js"></script>
+<script src="js/figures.js"></script>
+<script src="js/types/logic.js"></script>
+<script src="js/types/fit.js"></script>
+<script src="js/types/count.js"></script>
+<script src="js/types/space.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

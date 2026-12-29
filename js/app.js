@@ -32,7 +32,8 @@
   var S = load();
 
   // ---------- 学年のコース ----------
-  function T() { return S.course === "high" ? PZ.TEXT.high : PZ.TEXT.kids; }
+  function isKids() { return S.course === "kinder" || S.course === "low"; }
+  function T() { return !isKids() ? PZ.TEXT.high : PZ.TEXT.kids; }
   function courseTypes() { return PZ.typesOf(S.course); }
   function inCourse(p) { var t = PZ.byId[p.type]; return (t ? t.course : "high") === S.course; }
   // コースをかえる。とちゅうの問題は、コースごとに取っておく
@@ -42,7 +43,7 @@
     S.course = c; pick = { type: null, level: null }; save();
   }
   function applyTexts() {
-    var x = T(); document.body.classList.toggle("kids", S.course !== "high");
+    var x = T(); document.body.classList.toggle("kids", isKids());
     $("appTitle").textContent = x.title; $("quit").textContent = x.quit; $("penUndo").textContent = x.undo; $("penClear").textContent = x.clear;
     $("ansLabel").textContent = x.ansLabel; $("submit").textContent = x.submit; $("toHome").textContent = x.toHome; $("work").setAttribute("data-memo", x.memo);
   }
@@ -347,7 +348,7 @@
   }
   function stopSpeak() { if (window.speechSynthesis) speechSynthesis.cancel(); }
   function speakButton(p) {
-    if (S.course === "high" || !voice()) return null;
+    if (!isKids() || !voice()) return null;
     return btn(T().speak, "speak", function () {
       stopSpeak();
       var u = new SpeechSynthesisUtterance([p.question].concat(p.conditions).join(" ")); u.voice = voice(); u.lang = "ja-JP"; u.rate = 0.9; speechSynthesis.speak(u);

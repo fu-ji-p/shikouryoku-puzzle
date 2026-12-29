@@ -7,13 +7,13 @@
   PZ.register = function (t) { if (!t.course) t.course = "high"; PZ.types.push(t); PZ.byId[t.id] = t; };
 
   // 学年のコース。型の course と対応する
-  PZ.COURSES = [["kinder", "幼稚園児用", "ようちえん"], ["low", "低学年用", "小学1・2年生"], ["high", "高学年用", "小学4年生から"]];
+  PZ.COURSES = [["kinder", "幼稚園児用", "ようちえん"], ["low", "低学年用", "小学1・2年生"], ["high", "高学年用", "小学4年生から"], ["adult", "大人用", "中学生から大人"]];
   PZ.courseName = function (c) { return PZ.COURSES.filter(function (x) { return x[0] === c; })[0][1]; };
   PZ.typesOf = function (c) { return PZ.types.filter(function (t) { return t.course === c; }); };
 
   PZ.LEVELS = [["basic", "基礎"], ["standard", "標準"], ["challenge", "挑戦"]];
   var KID_LEVEL = { basic: "やさしい", standard: "ふつう", challenge: "むずかしい" };
-  PZ.levelName = function (lv, course) { if (course && course !== "high") return KID_LEVEL[lv] || lv; for (var i = 0; i < 3; i++) if (PZ.LEVELS[i][0] === lv) return PZ.LEVELS[i][1]; return lv; };
+  PZ.levelName = function (lv, course) { if (course === "kinder" || course === "low") return KID_LEVEL[lv] || lv; for (var i = 0; i < 3; i++) if (PZ.LEVELS[i][0] === lv) return PZ.LEVELS[i][1]; return lv; };
 
   PZ.rng = function (seed) {
     var a = seed >>> 0;

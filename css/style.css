@@ -123,7 +123,7 @@ table.numtable td { min-width: 34px; height: 34px; font-size: 15px; }
 .kids .hint, .kids ol.exp { font-size: 18px; }
 .kids .work { padding-bottom: 90px; }
 .speak { min-height: 44px; margin: 0 0 8px; }
-.courses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.courses { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 14px; }
 .courses button { padding: 8px 2px; font-size: 16px; line-height: 1.35; }
 .courses small { display: block; font-size: 11px; font-weight: 500; }
 .courses button[aria-pressed=true] { background: var(--ink); color: #fff; }

@@ -304,6 +304,7 @@
   };
 
 
+  PZ.figKit = { s: s, h: h, svg: svg, txt: txt, line: line, drawCells: drawCells, extent: extent, INK: INK, MARK: MARK, SOFT: SOFT, SUB: SUB }; // ほかの図のファイルでも使う部品
   PZ.drawFigure = function (fig) {
     var f = FIG[fig && fig.kind];
     return f ? f(fig.params) : null;

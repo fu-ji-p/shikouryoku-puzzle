@@ -18,14 +18,33 @@
 
   // ---------- 記録の保存 ----------
   var saveOk = true;
-  function freshState() { return { v: 1, deviceId: Math.random().toString(36).slice(2, 10), seq: 0, records: [], reviews: [], levels: {}, session: null, todayDone: "" }; }
+  function freshState() { return { v: 1, deviceId: Math.random().toString(36).slice(2, 10), seq: 0, records: [], reviews: [], levels: {}, session: null, todayDone: "", course: "high", stash: {}, done: {} }; }
   function load() {
     var s = null;
     try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { saveOk = false; }
-    return s && s.v === 1 ? s : freshState();
+    if (!s || s.v !== 1) return freshState();
+    // コースができる前の記録は、全部「高学年用」のもの
+    if (!s.course) { s.course = "high"; s.stash = {}; s.done = { high: s.todayDone }; }
+    return s;
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); saveOk = true; } catch (e) { saveOk = false; } }
   var S = load();
+
+  // ---------- 学年のコース ----------
+  function T() { return S.course === "high" ? PZ.TEXT.high : PZ.TEXT.kids; }
+  function courseTypes() { return PZ.typesOf(S.course); }
+  function inCourse(p) { var t = PZ.byId[p.type]; return (t ? t.course : "high") === S.course; }
+  // コースをかえる。とちゅうの問題は、コースごとに取っておく
+  function setCourse(c) {
+    if (c === S.course) return;
+    S.stash[S.course] = S.session; S.session = S.stash[c] || null; S.stash[c] = null;
+    S.course = c; pick = { type: null, level: null }; save();
+  }
+  function applyTexts() {
+    var x = T(); document.body.classList.toggle("kids", S.course !== "high");
+    $("appTitle").textContent = x.title; $("quit").textContent = x.quit; $("penUndo").textContent = x.undo; $("penClear").textContent = x.clear;
+    $("ansLabel").textContent = x.ansLabel; $("submit").textContent = x.submit; $("toHome").textContent = x.toHome; $("work").setAttribute("data-memo", x.memo);
+  }
 
   function levelOf(typeId) { return S.levels[typeId] || "standard"; }
   function solo(r) { return r.firstTry && r.hints === 0; }
@@ -39,7 +58,7 @@
     };
   }
   function soloRate(rs) { return rs.length ? rs.filter(solo).length / rs.length : null; }
-  function dueReviews() { var t = today(); return S.reviews.filter(function (r) { return !r.done && r.due <= t; }); }
+  function dueReviews() { var t = today(); return S.reviews.filter(function (r) { return !r.done && r.due <= t && inCourse(r.problem); }); }
 
   // ---------- 問題を選ぶ ----------
   function newProblem(typeId, level, avoidSubs) {
@@ -52,7 +71,7 @@
     return p;
   }
   function buildToday() {
-    var ids = PZ.types.filter(function (t) { return !t.trial; }).map(function (t) { return t.id; }); // お試し中の型は入れない
+    var ids = courseTypes().filter(function (t) { return !t.trial; }).map(function (t) { return t.id; }); // お試し中の型は入れない
     // 苦手な型(ひとりで正解した割合が低い型)ほど、出やすくする
     var weight = {};
     ids.forEach(function (id) { var r = soloRate(statsOf(id).recent); weight[id] = r === null ? 1.5 : 1 + 2 * (1 - r); });
@@ -75,7 +94,7 @@
   // ---------- 画面の切りかえ ----------
   var SCREENS = ["home", "play", "explain", "result", "parent"];
   function show(id) {
-    flushTime(); timing = false;
+    flushTime(); timing = false; stopSpeak(); applyTexts();
     SCREENS.forEach(function (s) { $(s).hidden = s !== id; });
     window.scrollTo(0, 0);
   }
@@ -84,49 +103,55 @@
   var pick = { type: null, level: null };
   function showHome() {
     show("home");
-    $("todayLabel").textContent = jpDate(today()) + (S.todayDone === today() ? " ・ 今日の5問は終わっています" : "");
-    var body = clear($("homeBody")), menu = el("div", "menu");
+    $("todayLabel").textContent = jpDate(today()) + (S.done[S.course] === today() ? T().doneToday : "");
+    var body = clear($("homeBody")), menu = el("div", "menu"), x = T();
+    var cs = el("div", "courses");
+    PZ.COURSES.forEach(function (c) {
+      var b = btn(c[1], null, function () { setCourse(c[0]); showHome(); });
+      b.appendChild(el("small", null, c[2])); b.setAttribute("aria-pressed", String(S.course === c[0])); cs.appendChild(b);
+    });
+    body.appendChild(cs);
     if (!saveOk) body.appendChild(el("p", "card", "このブラウザでは記録を保存できません。プライベートブラウズを切るか、別のブラウザで開いてください。"));
     if (S.session) {
       var ses = S.session, c = el("div", "card");
-      c.appendChild(el("p", null, "とちゅうの問題があります(" + ses.label + "・" + (ses.idx + 1) + "問目)。"));
-      var go = btn("つづきから", "primary", function () { if (S.session.cur.phase === "explain") showExplain(); else showPlay(); });
+      c.appendChild(el("p", null, x.resume(ses.label, ses.idx + 1)));
+      var go = btn(x.goOn, "primary", function () { if (S.session.cur.phase === "explain") showExplain(); else showPlay(); });
       c.appendChild(go);
-      c.appendChild(btn("やめて、新しく始める", "ghost", function () { S.session = null; save(); showHome(); }));
+      c.appendChild(btn(x.discard, "ghost", function () { S.session = null; save(); showHome(); }));
       body.appendChild(c);
     }
-    var b1 = btn("", "primary big", function () { startSession("today", buildToday(), "今日の5問"); });
-    b1.appendChild(document.createTextNode("今日の5問"));
-    b1.appendChild(el("small", null, "いろいろな型をまぜて出します"));
+    var b1 = btn("", "primary big", function () { startSession("today", buildToday(), x.today); });
+    b1.appendChild(document.createTextNode(x.today));
+    b1.appendChild(el("small", null, x.todayNote));
     menu.appendChild(b1);
     var due = dueReviews();
     var b2 = btn("", "primary big blue", function () {
-      startSession("review", shuffle(dueReviews()).slice(0, REVIEW_MAX).map(function (r) { return r.problem; }), "復習");
+      startSession("review", shuffle(dueReviews()).slice(0, REVIEW_MAX).map(function (r) { return r.problem; }), x.review);
     });
-    b2.appendChild(document.createTextNode("復習"));
-    b2.appendChild(el("small", null, due.length ? "今日の復習は " + due.length + "問" : "今日の復習はありません"));
+    b2.appendChild(document.createTextNode(x.review));
+    b2.appendChild(el("small", null, x.reviewNote(due.length)));
     b2.disabled = !due.length;
     menu.appendChild(b2);
     body.appendChild(menu);
 
     var c2 = el("div", "card"); c2.style.marginTop = "14px";
-    c2.appendChild(el("h2", null, "型を選んで練習"));
+    c2.appendChild(el("h2", null, x.practice));
     var chipsT = el("div", "chips"), chipsL = el("div", "chips");
-    if (!pick.type) pick.type = PZ.types[0].id;
-    PZ.types.forEach(function (t) {
+    if (!pick.type) pick.type = courseTypes()[0].id;
+    courseTypes().forEach(function (t) {
       var b = btn(t.name + (t.trial ? "(お試し)" : ""), null, function () { pick.type = t.id; pick.level = null; showHome(); });
       b.setAttribute("aria-pressed", String(pick.type === t.id)); chipsT.appendChild(b);
     });
     var lv = pick.level || levelOf(pick.type);
     PZ.LEVELS.forEach(function (L) {
-      var b = btn(L[1], null, function () { pick.level = L[0]; showHome(); });
+      var b = btn(PZ.levelName(L[0], S.course), null, function () { pick.level = L[0]; showHome(); });
       b.setAttribute("aria-pressed", String(lv === L[0])); chipsL.appendChild(b);
     });
     c2.appendChild(chipsT); c2.appendChild(chipsL);
-    c2.appendChild(btn(PRACTICE_COUNT + "問 練習する", null, function () {
+    c2.appendChild(btn(x.practiceGo(PRACTICE_COUNT), null, function () {
       var used = [], q = [];
       for (var i = 0; i < PRACTICE_COUNT; i++) q.push(newProblem(pick.type, lv, used));
-      startSession("practice", q, PZ.byId[pick.type].name + "の練習");
+      startSession("practice", q, x.practiceLabel(PZ.byId[pick.type].name));
     }));
     body.appendChild(c2);
     var lr = el("p", "linkrow"); lr.appendChild(btn("おうちの方へ", "ghost", showParent)); body.appendChild(lr);
@@ -143,7 +168,8 @@
   }
   function problemView(p, withNo) {
     var f = document.createDocumentFragment(), ses = S.session;
-    if (withNo) f.appendChild(el("p", "qno", (ses.idx + 1) + "問目(全" + ses.queue.length + "問)"));
+    if (withNo) f.appendChild(el("p", "qno", T().qno(ses.idx + 1, ses.queue.length)));
+    if (withNo) { var sp = speakButton(p); if (sp) f.appendChild(sp); }
     f.appendChild(el("p", "q", p.question));
     if (p.conditions && p.conditions.length) {
       var ol = el("ol", "cond" + (p.plainConditions ? " plain" : ""));
@@ -152,13 +178,18 @@
     }
     var fig = PZ.drawFigure(p.figure);
     if (fig) { var w = el("div", "fig"); w.appendChild(fig); f.appendChild(w); }
+    if (!withNo && p.answer.choiceFigs) { // 見直しのときは、えらぶ絵もならべる
+      var ps = el("div", "picshow");
+      p.answer.choiceFigs.forEach(function (cf, i) { var sn = el("span"); sn.appendChild(PZ.drawFigure(cf)); sn.appendChild(document.createTextNode(p.answer.choices[i])); ps.appendChild(sn); });
+      f.appendChild(ps);
+    }
     return f;
   }
   function showPlay() {
     var ses = S.session, p = curProblem(), cur = ses.cur;
     show("play");
     drawDots($("dots"));
-    $("playTag").textContent = p.typeName + "・" + PZ.levelName(p.level);
+    $("playTag").textContent = p.typeName + "・" + PZ.levelName(p.level, S.course);
     clear($("workBody")).appendChild(problemView(p, true));
     if (cur.input === null) cur.input = emptyInput(p);
     activeField = 0;
@@ -167,15 +198,15 @@
     timing = true; tStart = Date.now();
   }
   var giveArmed = false;
-  function resetGive() { giveArmed = false; $("giveUp").textContent = "分からない"; }
+  function resetGive() { giveArmed = false; $("giveUp").textContent = T().giveUp; }
   function setMsg(t, ng) { var m = $("msg"); m.textContent = t; m.className = "msg" + (ng ? " ng" : ""); }
   function renderHints() {
     var p = curProblem(), cur = S.session.cur, box = clear($("hints"));
     for (var i = 0; i < cur.hints; i++) {
-      var h = el("p", "hint"); h.appendChild(el("b", null, "ヒント" + (i + 1) + " ")); h.appendChild(document.createTextNode(p.hints[i])); box.appendChild(h);
+      var h = el("p", "hint"); h.appendChild(el("b", null, T().hint + (i + 1) + " ")); h.appendChild(document.createTextNode(p.hints[i])); box.appendChild(h);
     }
     var left = p.hints.length - cur.hints;
-    $("hintBtn").textContent = left ? "ヒントを見る(あと" + left + "つ)" : "ヒントは全部見ました";
+    $("hintBtn").textContent = T().hintBtn(left);
     $("hintBtn").disabled = !left;
   }
 
@@ -195,7 +226,7 @@
   function keypad(onKey) {
     var k = el("div", "keypad");
     ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].forEach(function (d) { k.appendChild(btn(d, null, function () { onKey(d); })); });
-    var del = btn("1字消す", null, function () { onKey("del"); }); del.style.gridColumn = "span 5"; del.style.fontSize = "16px"; k.appendChild(del);
+    var del = btn(T().del, null, function () { onKey("del"); }); del.style.gridColumn = "span 5"; del.style.fontSize = "16px"; k.appendChild(del);
     return k;
   }
   function typeDigit(s, d) { if (d === "del") return s.slice(0, -1); return s.length >= 4 ? s : s + d; }
@@ -206,8 +237,8 @@
       var nb = el("div", "numbox"); nb.appendChild(el("span", "val", cur.input || "\u00a0")); nb.appendChild(el("span", "unit", a.unit || "")); box.appendChild(nb);
       box.appendChild(keypad(function (d) { cur.input = typeDigit(cur.input, d); changed(); }));
     } else if (a.format === "choice") {
-      var o = el("div", "opts");
-      a.choices.forEach(function (c) { var b = btn(c, null, function () { cur.input = c; changed(); }); b.setAttribute("aria-pressed", String(cur.input === c)); o.appendChild(b); });
+      var o = el("div", a.choiceFigs ? "picopts" : a.big ? "opts bigopts" : "opts");
+      a.choices.forEach(function (c, i) { var b = btn(a.choiceFigs ? "" : c, null, function () { cur.input = c; changed(); }); b.setAttribute("aria-pressed", String(cur.input === c)); if (a.choiceFigs) { b.appendChild(PZ.drawFigure(a.choiceFigs[i])); b.appendChild(el("b", null, c)); } o.appendChild(b); });
       box.appendChild(o);
     } else if (a.format === "pick") {
       var op = el("div", "opts");
@@ -230,7 +261,7 @@
         b.disabled = cur.input.indexOf(it) >= 0; pool.appendChild(b);
       });
       box.appendChild(pool);
-      box.appendChild(el("p", "note", "下の名前をおすと、左から順に入ります。入れた所をおすと、取り消せます。"));
+      box.appendChild(el("p", "note", T().orderNote));
     } else if (a.format === "multi") {
       var hasNum = false;
       a.fields.forEach(function (f, i) {
@@ -292,6 +323,26 @@
     return v.map(function (row) { return row.join("・"); }).join(" / ");
   }
 
+  // ---------- 問題文の読み上げ(低学年用・幼稚園児用) ----------
+  // 端末の中にある日本語の声だけを使う(問題文を外に送る声は使わない)。声がなければボタンを出さない
+  function voice() {
+    if (!window.speechSynthesis) return null;
+    return speechSynthesis.getVoices().filter(function (v) { return v.localService && /^ja/i.test(v.lang); })[0] || null;
+  }
+  function stopSpeak() { if (window.speechSynthesis) speechSynthesis.cancel(); }
+  function speakButton(p) {
+    if (S.course === "high" || !voice()) return null;
+    return btn(T().speak, "speak", function () {
+      stopSpeak();
+      var u = new SpeechSynthesisUtterance([p.question].concat(p.conditions).join(" ")); u.voice = voice(); u.lang = "ja-JP"; u.rate = 0.9; speechSynthesis.speak(u);
+    });
+  }
+  // 声の一覧はあとから届くことがあるので、届いたらボタンを足す
+  if (window.speechSynthesis && speechSynthesis.addEventListener) speechSynthesis.addEventListener("voiceschanged", function () {
+    if ($("play").hidden || !S.session || document.querySelector("#workBody .speak")) return;
+    var b = speakButton(curProblem()), q = document.querySelector("#workBody .q"); if (b && q) q.parentNode.insertBefore(b, q);
+  });
+
   // ---------- 時間(画面には出さない) ----------
   var timing = false, tStart = 0;
   function flushTime() {
@@ -308,11 +359,11 @@
   // ---------- 答え合わせと記録 ----------
   function submit() {
     var p = curProblem(), cur = S.session.cur, v = readAnswer(p, cur.input);
-    if (v === null) { setMsg("まだ入っていない所があります。", true); return; }
+    if (v === null) { setMsg(T().missing, true); return; }
     flushTime(); cur.attempts++;
     if (same(v, p.answer.correct)) finish(true, false, v);
     else if (cur.attempts >= 2) finish(false, false, v);
-    else { setMsg("ざんねん、ちがいます。もう一度考えてみよう。ヒントも使えます。", true); save(); }
+    else { setMsg(T().wrong, true); save(); }
   }
   function finish(correct, gaveUp, given) {
     var ses = S.session, p = curProblem(), cur = ses.cur, t = today(), now = Date.now();
@@ -338,41 +389,42 @@
     save(); showExplain();
   }
   function showExplain() {
-    var ses = S.session, p = curProblem(), o = ses.cur.outcome, body = clear($("explainBody"));
+    var x = T(), ses = S.session, p = curProblem(), o = ses.cur.outcome, body = clear($("explainBody"));
     show("explain"); drawDots($("dots2"));
-    body.appendChild(el("p", "verdict " + (o.correct ? "ok" : "ng"), o.correct ? (o.firstTry ? "正解!" : "2回目で正解!") : o.gaveUp ? "考え方を見てみよう" : "ざんねん"));
-    if (!o.correct && o.given) body.appendChild(el("p", "note", "あなたの答え:" + o.given));
-    body.appendChild(el("p", "ansline", "答え:" + answerText(p, p.answer.correct)));
-    body.appendChild(el("h2", null, "考え方"));
+    body.appendChild(el("p", "verdict " + (o.correct ? "ok" : "ng"), x.verdict(o)));
+    if (!o.correct && o.given) body.appendChild(el("p", "note", x.yours + o.given));
+    body.appendChild(el("p", "ansline", x.ans + answerText(p, p.answer.correct)));
+    if (p.answer.choiceFigs) { var cw = el("div", "fig"); cw.appendChild(PZ.drawFigure(p.answer.choiceFigs[p.answer.choices.indexOf(p.answer.correct[0])])); body.appendChild(cw); }
+    body.appendChild(el("h2", null, x.how));
     var ol = el("ol", "exp"); p.explanation.forEach(function (s) { ol.appendChild(el("li", null, s)); }); body.appendChild(ol);
     if (p.explainFigure) { var ef = PZ.drawFigure(p.explainFigure); if (ef) { var fw = el("div", "fig"); fw.appendChild(ef); body.appendChild(fw); } }
-    if (o.nextReview) body.appendChild(el("p", "note", o.correct ? "次の復習は " + jpDate(o.nextReview) + " です。" : "この問題は、" + jpDate(o.nextReview) + " からの復習にもう一度出ます。"));
-    var det = el("details"); det.appendChild(el("summary", null, "問題をもう一度見る")); det.appendChild(problemView(p, false)); body.appendChild(det);
-    $("next").textContent = ses.idx + 1 < ses.queue.length ? "次の問題へ" : "結果を見る";
+    if (o.nextReview) body.appendChild(el("p", "note", x.nextReview(o.correct, jpDate(o.nextReview))));
+    var det = el("details"); det.appendChild(el("summary", null, x.again)); det.appendChild(problemView(p, false)); body.appendChild(det);
+    $("next").textContent = ses.idx + 1 < ses.queue.length ? x.next : x.toResult;
   }
   function next() {
     var ses = S.session;
     if (ses.idx + 1 < ses.queue.length) { ses.idx++; ses.cur = freshCur(); save(); showPlay(); return; }
-    if (ses.mode === "today") S.todayDone = today();
+    if (ses.mode === "today") S.done[S.course] = today();
     S.session = null; save(); showResult(ses);
   }
   function showResult(ses) {
     show("result");
     var body = clear($("resultBody")), ok = ses.results.filter(function (r) { return r !== "x"; }).length, miss = ses.queue.length - ok;
-    $("resultTitle").textContent = miss === 0 ? "全問正解!" : "おつかれさま";
-    body.appendChild(el("p", "verdict", ses.label + ":" + ses.queue.length + "問中 " + ok + "問 正解"));
+    $("resultTitle").textContent = miss === 0 ? T().perfect : T().finished;
+    body.appendChild(el("p", "verdict", T().score(ses.label, ses.queue.length, ok)));
     var ul = el("ul", "reslist");
     ses.queue.forEach(function (p, i) {
       var li = el("li"); li.appendChild(el("span", "m", { o: "○", t: "△", x: "×" }[ses.results[i]])); li.appendChild(el("span", null, p.typeName + "(" + PZ.byId[p.type].subNames[p.sub] + ")")); ul.appendChild(li);
     });
     body.appendChild(ul);
-    body.appendChild(el("p", "note", "○は1回目で正解、△は2回目で正解、×は復習に出る問題です。"));
-    if (miss) body.appendChild(el("p", null, "×の問題は、あした「復習」に出ます。"));
+    body.appendChild(el("p", "note", T().legend));
+    if (miss) body.appendChild(el("p", null, T().missNote));
   }
 
   // ---------- 書き込み(メモ) ----------
   var work = $("work"), canvas = $("ink"), ctx = canvas.getContext("2d"), stroke = null;
-  function setPen(on) { work.classList.toggle("pen", on); $("penToggle").setAttribute("aria-pressed", String(on)); $("penToggle").textContent = on ? "ペンをやめる" : "ペンで書く"; }
+  function setPen(on) { work.classList.toggle("pen", on); $("penToggle").setAttribute("aria-pressed", String(on)); $("penToggle").textContent = on ? T().penOff : T().penOn; }
   function inkResize() {
     var w = work.clientWidth, h = work.clientHeight, dpr = window.devicePixelRatio || 1;
     if (!w || !h) return;
@@ -420,8 +472,9 @@
     show("parent");
     var body = clear($("parentBody")), c, t = today();
     // 型ごとの成績
-    c = el("div", "card"); c.appendChild(el("h2", null, "型ごとの成績"));
-    var st = PZ.types.map(function (ty) { return { ty: ty, s: statsOf(ty.id) }; });
+    c = el("div", "card"); c.appendChild(el("h2", null, "型ごとの成績(" + PZ.courseName(S.course) + ")"));
+    var recs = S.records.filter(function (r) { return inCourse(r.problem); });
+    var st = courseTypes().map(function (ty) { return { ty: ty, s: statsOf(ty.id) }; });
     var rates = st.filter(function (x) { return x.s.n >= 5; }).map(function (x) { return x.s.solo / x.s.n; });
     var avg = rates.length ? rates.reduce(function (a, b) { return a + b; }, 0) / rates.length : 0;
     var wrap = el("div", "scroll"), tb = el("table", "stats"), hd = el("tr");
@@ -438,16 +491,17 @@
     });
     tb.appendChild(bd); wrap.appendChild(tb); c.appendChild(wrap);
     c.appendChild(el("p", "note", "「ひとりで正解」は、ヒントを使わず1回目で正解した割合です。「正解」には2回目の正解もふくみます。「苦手」は、5問以上解いた型のうち、ひとりで正解が半分より少ないか、ほかの型よりはっきり低い型です。"));
-    c.appendChild(el("p", null, weakNames.length ? "苦手な型:" + weakNames.join("、") + "。「今日の5問」で多めに出ます。" : S.records.length ? "今のところ、目立って苦手な型はありません。" : "まだ記録がありません。"));
+    c.appendChild(el("p", null, weakNames.length ? "苦手な型:" + weakNames.join("、") + "。「今日の5問」で多めに出ます。" : recs.length ? "今のところ、目立って苦手な型はありません。" : "まだ記録がありません。"));
+    c.appendChild(el("p", "note", "ほかの学年用の成績は、ホームで学年を切りかえてから開くと見られます。"));
     body.appendChild(c);
 
     // 難しさ
     c = el("div", "card"); c.appendChild(el("h2", null, "難しさの設定"));
     c.appendChild(el("p", "note", "「今日の5問」で出す難しさです。自動では変わりません。提案を見て、ここで変えてください。"));
-    PZ.types.forEach(function (ty) {
+    courseTypes().forEach(function (ty) {
       var row = el("div", "lvrow"); row.appendChild(el("b", null, ty.name));
       var sel = el("select"); sel.setAttribute("aria-label", ty.name + "の難しさ");
-      PZ.LEVELS.forEach(function (L) { var o = el("option", null, L[1]); o.value = L[0]; sel.appendChild(o); });
+      PZ.LEVELS.forEach(function (L) { var o = el("option", null, PZ.levelName(L[0], S.course)); o.value = L[0]; sel.appendChild(o); });
       sel.value = levelOf(ty.id);
       sel.addEventListener("change", function () { S.levels[ty.id] = sel.value; save(); showParent(); });
       row.appendChild(sel);
@@ -463,18 +517,18 @@
 
     // 復習
     c = el("div", "card"); c.appendChild(el("h2", null, "復習の予定"));
-    var open = S.reviews.filter(function (r) { return !r.done; });
-    c.appendChild(el("p", null, "今日出る問題:" + open.filter(function (r) { return r.due <= t; }).length + "問 / このあと出る問題:" + open.filter(function (r) { return r.due > t; }).length + "問 / 3回の復習が終わった問題:" + S.reviews.filter(function (r) { return r.done; }).length + "問"));
+    var mine = S.reviews.filter(function (r) { return inCourse(r.problem); }), open = mine.filter(function (r) { return !r.done; });
+    c.appendChild(el("p", null, "今日出る問題:" + open.filter(function (r) { return r.due <= t; }).length + "問 / このあと出る問題:" + open.filter(function (r) { return r.due > t; }).length + "問 / 3回の復習が終わった問題:" + mine.filter(function (r) { return r.done; }).length + "問"));
     c.appendChild(el("p", "note", "まちがえた問題と「分からない」を選んだ問題は、1日後、3日後、7日後に同じ問題が出ます。復習でまたまちがえると、1日後からやり直します。"));
     body.appendChild(c);
 
     // 最近の記録
     c = el("div", "card"); c.appendChild(el("h2", null, "最近の記録"));
-    if (!S.records.length) c.appendChild(el("p", "note", "まだありません。"));
+    if (!recs.length) c.appendChild(el("p", "note", "まだありません。"));
     var ul = el("ul", "reslist");
-    S.records.slice(-10).reverse().forEach(function (r) {
+    recs.slice(-10).reverse().forEach(function (r) {
       var li = el("li"); li.appendChild(el("span", "m", r.correct ? (r.firstTry ? "○" : "△") : "×"));
-      li.appendChild(el("span", null, jpDate(r.day) + " " + r.problem.typeName + "(" + PZ.levelName(r.problem.level) + ") " + fmtTime(r.seconds) + "・ヒント" + r.hints + "回" + (r.gaveUp ? "・分からない" : "")));
+      li.appendChild(el("span", null, jpDate(r.day) + " " + r.problem.typeName + "(" + PZ.levelName(r.problem.level, S.course) + ") " + fmtTime(r.seconds) + "・ヒント" + r.hints + "回" + (r.gaveUp ? "・分からない" : "")));
       ul.appendChild(li);
     });
     c.appendChild(ul); body.appendChild(c);
@@ -500,7 +554,7 @@
     }));
     row3.appendChild(btn("はり付けた記録を読み込む", null, function () { if (ta.value.trim()) importText(ta.value); else m.textContent = "先に、下のらんに記録をはり付けてください。"; }));
     det.appendChild(row3); det.appendChild(ta); c.appendChild(det);
-    c.appendChild(el("p", "note", "記録の数:" + S.records.length + "問"));
+    c.appendChild(el("p", "note", "記録の数(全部の学年用を合わせて):" + S.records.length + "問"));
     body.appendChild(c);
     importMsg = "";
   }
@@ -563,7 +617,7 @@
   $("submit").addEventListener("click", submit);
   $("hintBtn").addEventListener("click", function () { var cur = S.session.cur; if (cur.hints < curProblem().hints.length) { cur.hints++; save(); renderHints(); } });
   $("giveUp").addEventListener("click", function () {
-    if (!giveArmed) { giveArmed = true; $("giveUp").textContent = "答えを見る"; setMsg("もう一度おすと、答えと考え方を見ます(この問題は復習に出ます)。"); return; }
+    if (!giveArmed) { giveArmed = true; $("giveUp").textContent = T().seeAnswer; setMsg(T().giveMsg); return; }
     flushTime(); finish(false, true, null);
   });
   $("quit").addEventListener("click", function () { flushTime(); save(); showHome(); });
@@ -583,7 +637,7 @@
   // 動作確認用の入口(画面からは使わない)
   window.PZ_APP = {
     state: function () { return S; }, exportData: exportData, mergeData: mergeData, key: KEY,
-    open: function (queue) { queue.forEach(function (p) { delete p.check; }); startSession("practice", queue, "確認"); }
+    open: function (queue) { queue.forEach(function (p) { delete p.check; }); setCourse(PZ.byId[queue[0].type].course); startSession("practice", queue, "確認"); }
   };
 
   // 開いたとき: とちゅうの問題があれば、同じ問題から始める

@@ -1,12 +1,12 @@
 // 電波がない所でも開けるように、アプリのファイルを端末にしまっておく。
 // ファイルを直したら VERSION を上げる(古いしまい場所は自動で消える)。
-var VERSION = "v3";
+var VERSION = "v4";
 var CACHE = "puzzle-" + VERSION;
 var FILES = [
   "./", "index.html", "css/style.css", "manifest.webmanifest",
-  "js/core.js", "js/figures.js", "js/app.js",
+  "js/core.js", "js/figures.js", "js/figures-kids.js", "js/texts.js", "js/app.js",
   "js/types/logic.js", "js/types/fit.js", "js/types/count.js", "js/types/space.js",
-  "js/types/numlogic.js", "js/types/shapes.js", "js/types/split.js", "js/types/rule.js", "js/types/steps.js",
+  "js/types/numlogic.js", "js/types/shapes.js", "js/types/split.js", "js/types/rule.js", "js/types/steps.js", "js/types/low.js", "js/types/kinder.js",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"
 ];
 

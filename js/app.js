@@ -136,7 +136,7 @@
 
     var c2 = el("div", "card"); c2.style.marginTop = "14px";
     c2.appendChild(el("h2", null, x.practice));
-    var chipsT = el("div", "chips"), chipsL = el("div", "chips");
+    var chipsT = el("div", "typegrid"), chipsL = el("div", "levelbar");
     if (!pick.type) pick.type = courseTypes()[0].id;
     courseTypes().forEach(function (t) {
       var b = btn(t.name + (t.trial ? "(お試し)" : ""), null, function () { pick.type = t.id; pick.level = null; showHome(); });
@@ -147,8 +147,13 @@
       var b = btn(PZ.levelName(L[0], S.course), null, function () { pick.level = L[0]; showHome(); });
       b.setAttribute("aria-pressed", String(lv === L[0])); chipsL.appendChild(b);
     });
-    c2.appendChild(chipsT); c2.appendChild(chipsL);
-    c2.appendChild(btn(x.practiceGo(PRACTICE_COUNT), null, function () {
+    // 型と難しさは、見出しとボタンの形を変えて、別のものだと分かるようにする
+    [[x.pickType, chipsT], [x.pickLevel, chipsL]].forEach(function (g, i) {
+      var h = el("h3", "step"); h.appendChild(el("i", null, String(i + 1))); h.appendChild(document.createTextNode(g[0])); c2.appendChild(h);
+      g[1].setAttribute("role", "group"); g[1].setAttribute("aria-label", g[0]); c2.appendChild(g[1]);
+    });
+    c2.appendChild(el("p", "picked", PZ.byId[pick.type].name + " ・ " + PZ.levelName(lv, S.course)));
+    c2.appendChild(btn(x.practiceGo(PRACTICE_COUNT), "primary blue", function () {
       var used = [], q = [];
       for (var i = 0; i < PRACTICE_COUNT; i++) q.push(newProblem(pick.type, lv, used));
       startSession("practice", q, x.practiceLabel(PZ.byId[pick.type].name));

@@ -39,9 +39,17 @@ button.ghost { background: transparent; border-color: transparent; text-decorati
 .menu { display: grid; gap: 12px; }
 .menu .big { font-size: 22px; min-height: 68px; margin: 0; }
 .menu small { display: block; font-size: 13px; font-weight: 500; opacity: .9; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-.chips button { min-height: 44px; border-radius: 999px; font-weight: 500; }
-.chips button[aria-pressed=true] { background: var(--ink); color: #fff; }
+.step { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 14px 0 8px; }
+.step i { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-style: normal; font-size: 14px; display: grid; place-items: center; }
+.typegrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.typegrid button { padding: 6px 4px; font-size: 16px; font-weight: 500; line-height: 1.35; }
+.typegrid button[aria-pressed=true] { background: var(--ink); color: #fff; font-weight: 700; }
+.levelbar { display: grid; grid-template-columns: repeat(3, 1fr); border: 2px solid var(--blue); border-radius: 999px; overflow: hidden; }
+.levelbar button { border: 0; border-radius: 0; background: #fff; color: var(--blue); padding: 6px 2px; font-size: 16px; }
+.levelbar button + button { border-left: 2px solid var(--blue); }
+.levelbar button[aria-pressed=true] { background: var(--blue); color: #fff; }
+.levelbar button:focus-visible { outline-offset: -5px; outline-color: var(--mark); }
+.picked { text-align: center; font-weight: 700; margin: 16px 0 0; }
 .linkrow { text-align: center; margin-top: 8px; }
 
 /* 出題 */

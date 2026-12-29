@@ -5,7 +5,7 @@
     high: {
       title: "思考力パズル", today: "今日の5問", todayNote: "いろいろな型をまぜて出します", doneToday: " ・ 今日の5問は終わっています",
       review: "復習", reviewNote: function (n) { return n ? "今日の復習は " + n + "問" : "今日の復習はありません"; },
-      practice: "型を選んで練習", practiceGo: function (n) { return n + "問 練習する"; }, practiceLabel: function (s) { return s + "の練習"; },
+      practice: "型を選んで練習", pickType: "型を選ぶ", pickLevel: "難しさを選ぶ", practiceGo: function (n) { return n + "問 練習する"; }, practiceLabel: function (s) { return s + "の練習"; },
       resume: function (l, i) { return "とちゅうの問題があります(" + l + "・" + i + "問目)。"; }, goOn: "つづきから", discard: "やめて、新しく始める",
       qno: function (i, n) { return i + "問目(全" + n + "問)"; }, quit: "やめる", penOn: "ペンで書く", penOff: "ペンをやめる", undo: "1つもどす", clear: "全部消す", memo: "メモ",
       ansLabel: "答え", submit: "答える", del: "1字消す", speak: "",
@@ -22,7 +22,7 @@
     kids: {
       title: "かんがえる ぱずる", today: "きょうの 5もん", todayNote: "いろいろな もんだいが でるよ", doneToday: " ・ きょうの 5もんは おわったよ",
       review: "もういちど", reviewNote: function (n) { return n ? "まえに まちがえた もんだいが " + n + "もん あるよ" : "きょうは ないよ"; },
-      practice: "えらんで あそぶ", practiceGo: function (n) { return n + "もん やってみる"; }, practiceLabel: function (s) { return s; },
+      practice: "えらんで あそぶ", pickType: "もんだいを えらぶ", pickLevel: "むずかしさを えらぶ", practiceGo: function (n) { return n + "もん やってみる"; }, practiceLabel: function (s) { return s; },
       resume: function (l, i) { return "とちゅうの もんだいが あるよ(" + l + "・" + i + "もんめ)。"; }, goOn: "つづきから", discard: "やめて、あたらしく はじめる",
       qno: function (i, n) { return i + "もんめ(ぜんぶで " + n + "もん)"; }, quit: "やめる", penOn: "かきこむ", penOff: "かくのを やめる", undo: "もどす", clear: "けす", memo: "",
       ansLabel: "こたえ", submit: "こたえる", del: "1つ けす", speak: "🔊 よんでもらう",

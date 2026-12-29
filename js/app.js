@@ -18,13 +18,14 @@
 
   // ---------- 記録の保存 ----------
   var saveOk = true;
-  function freshState() { return { v: 1, deviceId: Math.random().toString(36).slice(2, 10), seq: 0, records: [], reviews: [], levels: {}, session: null, todayDone: "", course: "high", stash: {}, done: {} }; }
+  function freshState() { return { v: 1, deviceId: Math.random().toString(36).slice(2, 10), seq: 0, records: [], reviews: [], levels: {}, session: null, todayDone: "", course: "high", stash: {}, done: {}, todayLevel: {} }; }
   function load() {
     var s = null;
     try { s = JSON.parse(localStorage.getItem(KEY)); } catch (e) { saveOk = false; }
     if (!s || s.v !== 1) return freshState();
     // コースができる前の記録は、全部「高学年用」のもの
     if (!s.course) { s.course = "high"; s.stash = {}; s.done = { high: s.todayDone }; }
+    if (!s.todayLevel) s.todayLevel = {};
     return s;
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); saveOk = true; } catch (e) { saveOk = false; } }
@@ -47,6 +48,8 @@
   }
 
   function levelOf(typeId) { return S.levels[typeId] || "standard"; }
+  // 「今日の5問」の難しさ。auto(おまかせ)は、保護者画面の型ごとの設定を使う
+  function todayLevel() { return S.todayLevel[S.course] || "auto"; }
   function solo(r) { return r.firstTry && r.hints === 0; }
   function statsOf(typeId) {
     var rs = S.records.filter(function (r) { return r.problem.type === typeId; });
@@ -83,7 +86,7 @@
       picks.push(pool.splice(at, 1)[0]);
     }
     var used = [];
-    return shuffle(picks).map(function (id) { return newProblem(id, levelOf(id), used); });
+    return shuffle(picks).map(function (id) { return newProblem(id, todayLevel() === "auto" ? levelOf(id) : todayLevel(), used); });
   }
   function startSession(mode, queue, label) {
     S.session = { mode: mode, label: label, queue: queue, idx: 0, results: [], cur: freshCur() };
@@ -123,7 +126,15 @@
     var b1 = btn("", "primary big", function () { startSession("today", buildToday(), x.today); });
     b1.appendChild(document.createTextNode(x.today));
     b1.appendChild(el("small", null, x.todayNote));
-    menu.appendChild(b1);
+    var tl = el("div", "todaylevel"), bar = el("div", "levelbar four"), now = todayLevel();
+    bar.setAttribute("role", "group"); bar.setAttribute("aria-label", x.todayPick);
+    [["auto", x.auto]].concat(PZ.LEVELS.map(function (L) { return [L[0], PZ.levelName(L[0], S.course)]; })).forEach(function (L) {
+      var b = btn(L[1], null, function () { S.todayLevel[S.course] = L[0]; save(); var y = window.scrollY; showHome(); window.scrollTo(0, y); });
+      b.setAttribute("aria-pressed", String(now === L[0])); bar.appendChild(b);
+    });
+    tl.appendChild(el("p", "tlabel", x.todayPick)); tl.appendChild(bar);
+    tl.appendChild(el("p", "note", now === "auto" ? x.autoNote : x.fixedNote(PZ.levelName(now, S.course))));
+    var tb = el("div", "todaybox"); tb.appendChild(b1); tb.appendChild(tl); menu.appendChild(tb);
     var due = dueReviews();
     var b2 = btn("", "primary big blue", function () {
       startSession("review", shuffle(dueReviews()).slice(0, REVIEW_MAX).map(function (r) { return r.problem; }), x.review);
@@ -502,7 +513,7 @@
 
     // 難しさ
     c = el("div", "card"); c.appendChild(el("h2", null, "難しさの設定"));
-    c.appendChild(el("p", "note", "「今日の5問」で出す難しさです。自動では変わりません。提案を見て、ここで変えてください。"));
+    c.appendChild(el("p", "note", "ホームの「今日の5問」の難しさが「おまかせ」のときに使う設定です。ホームで「おまかせ」以外を選ぶと、そちらが優先されます。自動では変わりません。提案を見て、ここで変えてください。"));
     courseTypes().forEach(function (ty) {
       var row = el("div", "lvrow"); row.appendChild(el("b", null, ty.name));
       var sel = el("select"); sel.setAttribute("aria-label", ty.name + "の難しさ");

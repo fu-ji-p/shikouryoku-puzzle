@@ -49,6 +49,12 @@ button.ghost { background: transparent; border-color: transparent; text-decorati
 .levelbar button + button { border-left: 2px solid var(--blue); }
 .levelbar button[aria-pressed=true] { background: var(--blue); color: #fff; }
 .levelbar button:focus-visible { outline-offset: -5px; outline-color: var(--mark); }
+.levelbar.four { grid-template-columns: repeat(4, 1fr); }
+.levelbar.four button { font-size: 14px; padding: 6px 0; }
+.todaybox { background: var(--paper); border-radius: 20px; padding: 0 0 10px; }
+.todaylevel { padding: 14px 10px 0; text-align: center; }
+.todaylevel .tlabel { font-size: 14px; font-weight: 700; margin: 0 0 6px; }
+.todaylevel .note { margin: 6px 0 0; }
 .picked { text-align: center; font-weight: 700; margin: 16px 0 0; }
 .linkrow { text-align: center; margin-top: 8px; }
 

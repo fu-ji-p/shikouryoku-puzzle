@@ -1,6 +1,6 @@
 // 電波がない所でも開けるように、アプリのファイルを端末にしまっておく。
 // ファイルを直したら VERSION を上げる(古いしまい場所は自動で消える)。
-var VERSION = "v5";
+var VERSION = "v6";
 var CACHE = "puzzle-" + VERSION;
 var FILES = [
   "./", "index.html", "css/style.css", "manifest.webmanifest",

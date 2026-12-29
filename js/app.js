@@ -52,15 +52,16 @@
     return p;
   }
   function buildToday() {
-    var ids = PZ.types.map(function (t) { return t.id; });
+    var ids = PZ.types.filter(function (t) { return !t.trial; }).map(function (t) { return t.id; }); // お試し中の型は入れない
     // 苦手な型(ひとりで正解した割合が低い型)ほど、出やすくする
     var weight = {};
     ids.forEach(function (id) { var r = soloRate(statsOf(id).recent); weight[id] = r === null ? 1.5 : 1 + 2 * (1 - r); });
-    var picks = shuffle(ids).slice(0, 5);
+    var picks = [], pool = ids.slice();
     while (picks.length < 5) {
-      var total = ids.reduce(function (a, id) { return a + weight[id]; }, 0), x = Math.random() * total, chosen = ids[0];
-      for (var i = 0; i < ids.length; i++) { x -= weight[ids[i]]; if (x <= 0) { chosen = ids[i]; break; } }
-      picks.push(chosen);
+      if (!pool.length) pool = ids.slice(); // 型が5つより少ないときは、2回目を出す
+      var total = pool.reduce(function (a, id) { return a + weight[id]; }, 0), x = Math.random() * total, at = pool.length - 1;
+      for (var i = 0; i < pool.length; i++) { x -= weight[pool[i]]; if (x <= 0) { at = i; break; } }
+      picks.push(pool.splice(at, 1)[0]);
     }
     var used = [];
     return shuffle(picks).map(function (id) { return newProblem(id, levelOf(id), used); });
@@ -113,7 +114,7 @@
     var chipsT = el("div", "chips"), chipsL = el("div", "chips");
     if (!pick.type) pick.type = PZ.types[0].id;
     PZ.types.forEach(function (t) {
-      var b = btn(t.name, null, function () { pick.type = t.id; pick.level = null; showHome(); });
+      var b = btn(t.name + (t.trial ? "(お試し)" : ""), null, function () { pick.type = t.id; pick.level = null; showHome(); });
       b.setAttribute("aria-pressed", String(pick.type === t.id)); chipsT.appendChild(b);
     });
     var lv = pick.level || levelOf(pick.type);
@@ -184,6 +185,7 @@
     var a = p.answer;
     if (a.format === "number") return "";
     if (a.format === "choice") return null;
+    if (a.format === "pick") return [];
     if (a.format === "order") return a.labels.map(function () { return null; });
     if (a.format === "multi") return a.fields.map(function () { return ""; });
     var g = []; for (var r = 0; r < a.size; r++) { g.push([]); for (var c = 0; c < a.size; c++) g[r].push(null); }
@@ -207,6 +209,14 @@
       var o = el("div", "opts");
       a.choices.forEach(function (c) { var b = btn(c, null, function () { cur.input = c; changed(); }); b.setAttribute("aria-pressed", String(cur.input === c)); o.appendChild(b); });
       box.appendChild(o);
+    } else if (a.format === "pick") {
+      var op = el("div", "opts");
+      a.choices.forEach(function (c) {
+        var b = btn(c, null, function () { var i = cur.input.indexOf(c); if (i >= 0) cur.input.splice(i, 1); else cur.input.push(c); changed(); });
+        b.setAttribute("aria-pressed", String(cur.input.indexOf(c) >= 0)); op.appendChild(b);
+      });
+      box.appendChild(op);
+      box.appendChild(el("p", "note", "おすものを全部選びます。もう一度おすと、取り消せます。今 " + cur.input.length + "こ 選んでいます。"));
     } else if (a.format === "order") {
       var sl = el("div", "slots");
       a.labels.forEach(function (lab, i) {
@@ -264,6 +274,7 @@
     var a = p.answer, num = function (s) { return s === "" ? null : String(parseInt(s, 10)); };
     if (a.format === "number") { var v = num(input); return v === null ? null : [v]; }
     if (a.format === "choice") return input === null ? null : [input];
+    if (a.format === "pick") return input.length ? a.choices.filter(function (c) { return input.indexOf(c) >= 0; }) : null;
     if (a.format === "order") return input.indexOf(null) >= 0 ? null : input.slice();
     if (a.format === "multi") {
       var out = a.fields.map(function (f, i) { return f.options ? (input[i] || null) : num(input[i]); });
@@ -275,6 +286,7 @@
     var a = p.answer;
     if (a.format === "number") return v[0] + (a.unit || "");
     if (a.format === "choice") return v[0];
+    if (a.format === "pick") return v.map(function (c) { return c + (a.unit || ""); }).join("、");
     if (a.format === "order") return v.join(" → ");
     if (a.format === "multi") return a.fields.map(function (f, i) { return f.label + "=" + v[i] + (f.unit || ""); }).join("、");
     return v.map(function (row) { return row.join("・"); }).join(" / ");
@@ -333,6 +345,7 @@
     body.appendChild(el("p", "ansline", "答え:" + answerText(p, p.answer.correct)));
     body.appendChild(el("h2", null, "考え方"));
     var ol = el("ol", "exp"); p.explanation.forEach(function (s) { ol.appendChild(el("li", null, s)); }); body.appendChild(ol);
+    if (p.explainFigure) { var ef = PZ.drawFigure(p.explainFigure); if (ef) { var fw = el("div", "fig"); fw.appendChild(ef); body.appendChild(fw); } }
     if (o.nextReview) body.appendChild(el("p", "note", o.correct ? "次の復習は " + jpDate(o.nextReview) + " です。" : "この問題は、" + jpDate(o.nextReview) + " からの復習にもう一度出ます。"));
     var det = el("details"); det.appendChild(el("summary", null, "問題をもう一度見る")); det.appendChild(problemView(p, false)); body.appendChild(det);
     $("next").textContent = ses.idx + 1 < ses.queue.length ? "次の問題へ" : "結果を見る";

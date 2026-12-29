@@ -63,6 +63,7 @@ ol.cond.plain { list-style: none; padding-left: 12px; }
 table.figtable { border-collapse: collapse; margin: 0 auto; font-size: 14px; max-width: 100%; }
 table.figtable th, table.figtable td { border: 1.5px solid var(--ink); padding: 4px 3px; min-width: 44px; height: 40px; text-align: center; font-weight: 500; }
 table.figtable th { background: var(--soft); font-size: 12px; }
+table.numtable td { min-width: 34px; height: 34px; font-size: 15px; }
 .pentools { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; align-items: center; }
 .pentools button { min-height: 42px; }
 .col-work { margin-bottom: 14px; }

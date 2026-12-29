@@ -161,6 +161,149 @@
   };
   FIG["row-boxes"] = FIG.slots;
 
+  // ---- あとから足した型の図 ----
+  var BEAD = { "赤": "#e5533d", "青": "#3b82d6", "黄": "#f5c518", "緑": "#3aa76d", "白": "#ffffff", "黒": "#3a3a3a" };
+  var GROUP = ["#ffd9a0", "#bfe3c0", "#c9d8f5", "#f5c6d6", "#e2d2f2", "#d6efef"];
+  function line(gr, x1, y1, x2, y2, w, extra) {
+    var a = { x1: x1, y1: y1, x2: x2, y2: y2, stroke: INK, "stroke-width": w || 2, "stroke-linecap": "round" };
+    if (extra) Object.keys(extra).forEach(function (k) { a[k] = extra[k]; });
+    gr.appendChild(s("line", a));
+  }
+  // マスの集まりを (ox, oy) からかく
+  function drawCells(gr, cells, ox, oy, c, fill, groups) {
+    var idx = {}; cells.forEach(function (q, i) { idx[q.join(",")] = i; });
+    cells.forEach(function (q, i) {
+      gr.appendChild(s("rect", { x: ox + q[0] * c, y: oy + q[1] * c, width: c, height: c, fill: groups ? GROUP[groups[i] % GROUP.length] : fill, stroke: INK, "stroke-width": groups ? 0.6 : 1.4 }));
+    });
+    if (groups) cells.forEach(function (q, i) { // 分け目だけ太い線にする
+      [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(function (d) {
+        var j = idx[(q[0] + d[0]) + "," + (q[1] + d[1])];
+        if (j !== undefined && groups[j] === groups[i]) return;
+        var x = ox + q[0] * c, y = oy + q[1] * c;
+        if (d[0] === 1) line(gr, x + c, y, x + c, y + c, 3); else if (d[0] === -1) line(gr, x, y, x, y + c, 3);
+        else if (d[1] === 1) line(gr, x, y + c, x + c, y + c, 3); else line(gr, x, y, x + c, y, 3);
+      });
+    });
+  }
+  function extent(cells) { var mx = 0, my = 0; cells.forEach(function (q) { mx = Math.max(mx, q[0]); my = Math.max(my, q[1]); }); return [mx + 1, my + 1]; }
+
+  FIG.scales = function (p) {
+    var rowH = 92, gr = svg(300, p.list.length * rowH + 8);
+    p.list.forEach(function (sc, i) {
+      var cy = i * rowH + 54, tilt = sc.state === ">" ? 9 : sc.state === "<" ? -9 : 0, lx = 70, rx = 230;
+      txt(gr, 14, cy - 8, (i + 1), 14, { fill: SUB });
+      line(gr, lx, cy + tilt, rx, cy - tilt, 3);
+      gr.appendChild(s("polygon", { points: "150," + cy + " 138," + (cy + 24) + " 162," + (cy + 24), fill: SOFT, stroke: INK, "stroke-width": 1.5 }));
+      var pan = function (labels, cx, y) {
+        var w = 30, x0 = cx - labels.length * w / 2;
+        labels.forEach(function (lb, k) {
+          gr.appendChild(s("rect", { x: x0 + k * w + 1, y: y - 28, width: w - 2, height: 26, rx: 5, fill: MARK, stroke: INK, "stroke-width": 1.5 }));
+          txt(gr, x0 + k * w + w / 2, y - 15, lb, 15, { "font-weight": 700 });
+        });
+      };
+      pan(sc.left, lx, cy + tilt); pan(sc.right, rx, cy - tilt);
+      txt(gr, 150, cy + 36, sc.state === "=" ? "つり合う" : sc.state === ">" ? "左が重い" : "右が重い", 11, { fill: SUB });
+    });
+    return gr;
+  };
+  FIG.chain = function (p) {
+    var gr = svg(300, 110), n = p.n, i, x;
+    if (p.shape === "square") {
+      for (i = 0; i < n; i++) { x = 30 + i * 60; line(gr, x + 4, 25, x + 56, 25, 4); line(gr, x + 4, 85, x + 56, 85, 4); line(gr, x, 29, x, 81, 4); }
+      line(gr, 30 + n * 60, 29, 30 + n * 60, 81, 4);
+    } else if (p.shape === "triangle") {
+      var pts = []; for (i = 0; i <= n + 1; i++) pts.push([40 + i * 34, i % 2 ? 28 : 86]);
+      var stick = function (a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], L = Math.sqrt(dx * dx + dy * dy), u = 5 / L; line(gr, a[0] + dx * u, a[1] + dy * u, b[0] - dx * u, b[1] - dy * u, 4); };
+      for (i = 0; i <= n; i++) stick(pts[i], pts[i + 1]);
+      for (i = 0; i < n; i++) stick(pts[i], pts[i + 2]);
+    } else {
+      var long = p.shape === "desk6", dw = long ? 76 : 56, x0 = 26, seat = function (cx, cy) { gr.appendChild(s("circle", { cx: cx, cy: cy, r: 8, fill: MARK, stroke: INK, "stroke-width": 1.3 })); };
+      for (i = 0; i < n; i++) {
+        x = x0 + i * dw;
+        gr.appendChild(s("rect", { x: x, y: 36, width: dw, height: 38, fill: SOFT, stroke: INK, "stroke-width": 1.5 }));
+        if (long) { seat(x + dw * 0.28, 22); seat(x + dw * 0.72, 22); seat(x + dw * 0.28, 88); seat(x + dw * 0.72, 88); }
+        else { seat(x + dw / 2, 22); seat(x + dw / 2, 88); }
+      }
+      seat(x0 - 14, 55); seat(x0 + n * dw + 14, 55);
+    }
+    txt(gr, 150, 104, n + (p.cnt || "こ") + "つなげたところ", 11, { fill: SUB });
+    return gr;
+  };
+  FIG["num-table"] = function (p) {
+    var t = h("table", "figtable numtable");
+    p.rows.forEach(function (r) { var tr = h("tr"); r.forEach(function (v) { tr.appendChild(h("td", null, v)); }); t.appendChild(tr); });
+    return t;
+  };
+  FIG.beads = function (p) {
+    var per = 12, c = 24, rowsN = Math.ceil((p.colors.length + 1) / per), gr = svg(300, rowsN * 34 + 6);
+    p.colors.forEach(function (col, i) {
+      var x = 8 + (i % per) * c + 12, y = Math.floor(i / per) * 34 + 18, dark = col === "黒" || col === "青" || col === "赤" || col === "緑";
+      gr.appendChild(s("circle", { cx: x, cy: y, r: 10.5, fill: BEAD[col], stroke: INK, "stroke-width": 1.4 }));
+      txt(gr, x, y, col, 11, { fill: dark ? "#fff" : INK, "font-weight": 700 });
+    });
+    var k = p.colors.length; txt(gr, 8 + (k % per) * c + 12, Math.floor(k / per) * 34 + 18, "…", 16);
+    return gr;
+  };
+  FIG["arrow-grid"] = function (p) {
+    var c = Math.min(52, Math.floor(296 / p.cols)), gr = svg(p.cols * c + 4, p.rows * c + 4), CH = { U: "↑", D: "↓", L: "←", R: "→" }, st = {};
+    p.starts.forEach(function (q) { st[q[0] + "," + q[1]] = q[2]; });
+    for (var r = 0; r < p.rows; r++) for (var k = 0; k < p.cols; k++) {
+      var goal = r === p.goal[0] && k === p.goal[1], lab = st[r + "," + k], x = 2 + k * c, y = 2 + r * c;
+      gr.appendChild(s("rect", { x: x, y: y, width: c, height: c, fill: goal ? MARK : lab ? SOFT : "#fff", stroke: INK, "stroke-width": 1.4 }));
+      if (goal) txt(gr, x + c / 2, y + c / 2, "★", c * 0.5);
+      else txt(gr, x + c / 2, y + c / 2 + (lab ? 5 : 0), CH[p.arrows[r].charAt(k)], c * 0.46);
+      if (lab) txt(gr, x + 10, y + 11, lab, 13, { "font-weight": 700, fill: "#1c5fb8" });
+    }
+    return gr;
+  };
+  FIG.lights = function (p) {
+    var n = p.on.length, c = Math.min(42, Math.floor(296 / n)), gr = svg(n * c + 4, 70);
+    p.on.forEach(function (v, i) {
+      var x = 2 + i * c + c / 2;
+      gr.appendChild(s("circle", { cx: x, cy: 24, r: Math.min(15, c / 2 - 2), fill: v ? "#ffd21f" : "#e6e6e6", stroke: INK, "stroke-width": v ? 2.2 : 1.2 }));
+      if (!v) txt(gr, x, 24, "×", 12, { fill: SUB });
+      txt(gr, x, 54, (i + 1), 14, { "font-weight": 700 });
+    });
+    return gr;
+  };
+  FIG.dots = function (p) {
+    var c = Math.min(56, Math.floor(270 / Math.max(p.cols - 1, 1))), gr = svg((p.cols - 1) * c + 40, (p.rows - 1) * c + 40), off = {};
+    p.off.forEach(function (q) { off[q.join(",")] = true; });
+    for (var x = 0; x < p.cols; x++) for (var y = 0; y < p.rows; y++) if (!off[x + "," + y]) gr.appendChild(s("circle", { cx: 20 + x * c, cy: 20 + y * c, r: 5.5, fill: INK }));
+    return gr;
+  };
+  FIG.cells = function (p) {
+    var e = extent(p.cells), vl = p.vlines || [], hl = p.hlines || [], padL = hl.length ? 30 : 6, padT = vl.length ? 30 : 6;
+    var c = Math.min(44, Math.floor((290 - padL) / e[0])), gr = svg(padL + e[0] * c + 10, padT + e[1] * c + 12);
+    drawCells(gr, p.cells, padL, padT, c, SOFT, p.groups);
+    vl.forEach(function (v) {
+      var x = padL + v[0] * c; line(gr, x, padT - 8, x, padT + e[1] * c + 8, 3, { stroke: "#d94a32", "stroke-dasharray": "7 5" });
+      txt(gr, x, 11, v[1], 15, { "font-weight": 700, fill: "#d94a32" });
+    });
+    hl.forEach(function (v) {
+      var y = padT + v[0] * c; line(gr, padL - 8, y, padL + e[0] * c + 6, y, 3, { stroke: "#1c5fb8", "stroke-dasharray": "7 5" });
+      txt(gr, 11, y, v[1], 15, { "font-weight": 700, fill: "#1c5fb8" });
+    });
+    return gr;
+  };
+  FIG.polys = function (p) {
+    var be = extent(p.base), bc = Math.min(30, Math.floor(260 / be[0])), W = 300, top = 20, y = top + be[1] * bc + 22, x = 6, rowH = 0, sc = 19, place = [];
+    p.options.forEach(function (o) {
+      var e = extent(o[1]), w = e[0] * sc + 18;
+      if (x + w > W) { x = 6; y += rowH + 26; rowH = 0; }
+      place.push([x, y]); x += w + 10; rowH = Math.max(rowH, e[1] * sc);
+    });
+    var gr = svg(W, y + rowH + 28);
+    txt(gr, W / 2, 9, p.baseLabel, 12, { fill: SUB });
+    drawCells(gr, p.base, (W - be[0] * bc) / 2, top, bc, p.fill ? MARK : SOFT);
+    p.options.forEach(function (o, i) {
+      txt(gr, place[i][0] + 7, place[i][1] + 8, o[0], 15, { "font-weight": 700, fill: "#1c5fb8" });
+      drawCells(gr, o[1], place[i][0] + 18, place[i][1] + 2, sc, "#fff");
+    });
+    return gr;
+  };
+
+
   PZ.drawFigure = function (fig) {
     var f = FIG[fig && fig.kind];
     return f ? f(fig.params) : null;

@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>思考力パズル</title>
-<meta name="claude:search" content="小学生向けの思考力パズルの練習アプリ。条件の推理、数の当てはめ、場合の数、立体・空間の4つの型の問題を、毎回新しく作って出す。ヒントを1つずつ見て、図の上にペンで書きこみながら解き、まちがえた問題は日をあけて復習する。黄色い背景に大きなボタンの、スマホとタブレット向けの画面。頭の体操、算数パズル、論理パズル。">
+<meta name="claude:search" content="小学生向けの思考力パズルの練習アプリ。条件の推理、数の推理、数の当てはめ、場合の数、図形、立体・空間、規則、手順の9つの型の問題を、毎回新しく作って出す。ヒントを1つずつ見て、図の上にペンで書きこみながら解き、まちがえた問題は日をあけて復習する。黄色い背景に大きなボタンの、スマホとタブレット向けの画面。頭の体操、算数パズル、論理パズル。">
+<meta name="theme-color" content="#ffd84d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="思考力パズル">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -75,6 +82,17 @@
 <script src="js/types/fit.js"></script>
 <script src="js/types/count.js"></script>
 <script src="js/types/space.js"></script>
+<script src="js/types/numlogic.js"></script>
+<script src="js/types/shapes.js"></script>
+<script src="js/types/split.js"></script>
+<script src="js/types/rule.js"></script>
+<script src="js/types/steps.js"></script>
 <script src="js/app.js"></script>
+<script>
+// ホーム画面に入れたあと、電波がなくても開けるようにする
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+}
+</script>
 </body>
 </html>

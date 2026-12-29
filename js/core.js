@@ -50,6 +50,45 @@
     })([], arr);
     return out;
   };
+  // マスをつなげた形(回したり裏返したりして同じになる形を見分ける)
+  PZ.poly = (function () {
+    function norm(cells) {
+      var mx = Infinity, my = Infinity;
+      cells.forEach(function (c) { mx = Math.min(mx, c[0]); my = Math.min(my, c[1]); });
+      return cells.map(function (c) { return [c[0] - mx, c[1] - my]; }).sort(function (a, b) { return a[1] - b[1] || a[0] - b[0]; });
+    }
+    function key(cells) { return norm(cells).map(function (c) { return c.join(","); }).join(";"); }
+    function parse(k) { return k.split(";").map(function (s) { return s.split(",").map(Number); }); }
+    // 向きを変えた形の一覧(同じものは1つにまとめる)。noFlip なら裏返しは入れない
+    function orients(cells, noFlip) {
+      var out = [], seen = {}, cur = cells;
+      for (var f = 0; f < (noFlip ? 1 : 2); f++) {
+        for (var r = 0; r < 4; r++) {
+          cur = cur.map(function (c) { return [-c[1], c[0]]; });
+          var k = key(cur); if (!seen[k]) { seen[k] = true; out.push(norm(cur)); }
+        }
+        cur = cur.map(function (c) { return [-c[0], c[1]]; });
+      }
+      return out;
+    }
+    function canon(cells) { return orients(cells).map(key).sort()[0]; }
+    var cache = { 1: ["0,0"] };
+    function all(n) { // n マスの形を全部(回す・裏返すで同じものは1つ)
+      if (cache[n]) return cache[n];
+      var seen = {}, out = [];
+      all(n - 1).forEach(function (k) {
+        var cells = parse(k), has = {}; cells.forEach(function (c) { has[c.join(",")] = true; });
+        cells.forEach(function (c) {
+          [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+            var q = [c[0] + d[0], c[1] + d[1]]; if (has[q.join(",")]) return;
+            var cn = canon(cells.concat([q])); if (!seen[cn]) { seen[cn] = true; out.push(cn); }
+          });
+        });
+      });
+      return (cache[n] = out.sort());
+    }
+    return { norm: norm, key: key, parse: parse, orients: orients, canon: canon, all: all };
+  })();
   PZ.KANA = ["ア", "イ", "ウ", "エ", "オ", "カ", "キ", "ク"];
   PZ.sum = function (a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; };
   PZ.join = function (a) { return a.join("、"); };

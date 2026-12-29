@@ -9,6 +9,7 @@
   // 学年のコース。型の course と対応する
   PZ.COURSES = [["kinder", "幼稚園児用", "ようちえん"], ["low", "低学年用", "小学1・2年生"], ["high", "高学年用", "小学4年生から"], ["adult", "大人用", "中学生から大人"]];
   PZ.courseName = function (c) { return PZ.COURSES.filter(function (x) { return x[0] === c; })[0][1]; };
+  PZ.MAX_DIGITS = 4; // 数字で答える欄に入れられるけた数(検査でも、答えがこれを超えないか確かめる)
   PZ.typesOf = function (c) { return PZ.types.filter(function (t) { return t.course === c; }); };
 
   PZ.LEVELS = [["basic", "基礎"], ["standard", "標準"], ["challenge", "挑戦"]];

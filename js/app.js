@@ -246,13 +246,15 @@
     var del = btn(T().del, null, function () { onKey("del"); }); del.style.gridColumn = "span 5"; del.style.fontSize = "16px"; k.appendChild(del);
     return k;
   }
-  function typeDigit(s, d) { if (d === "del") return s.slice(0, -1); return s.length >= 4 ? s : s + d; }
+  function typeDigit(s, d) { if (d === "del") return s.slice(0, -1); return s.length >= PZ.MAX_DIGITS ? s : s + d; }
+  // 数字を1つ入れる。いっぱいで入らないときは、だまって捨てずに知らせる
+  function enterDigit(s, d, put) { var v = typeDigit(s, d), full = d !== "del" && v === s; put(v); changed(); if (full) setMsg(T().full(PZ.MAX_DIGITS)); }
   function changed() { save(); renderAnswer(); setMsg(""); resetGive(); }
   function renderAnswer() {
     var p = curProblem(), a = p.answer, cur = S.session.cur, box = clear($("answerUI"));
     if (a.format === "number") {
       var nb = el("div", "numbox"); nb.appendChild(el("span", "val", cur.input || "\u00a0")); nb.appendChild(el("span", "unit", a.unit || "")); box.appendChild(nb);
-      box.appendChild(keypad(function (d) { cur.input = typeDigit(cur.input, d); changed(); }));
+      box.appendChild(keypad(function (d) { enterDigit(cur.input, d, function (v) { cur.input = v; }); }));
     } else if (a.format === "choice") {
       var o = el("div", a.choiceFigs ? "picopts" : a.big ? "opts bigopts" : "opts");
       a.choices.forEach(function (c, i) { var b = btn(a.choiceFigs ? "" : c, null, function () { cur.input = c; changed(); }); b.setAttribute("aria-pressed", String(cur.input === c)); if (a.choiceFigs) { b.appendChild(PZ.drawFigure(a.choiceFigs[i])); b.appendChild(el("b", null, c)); } o.appendChild(b); });
@@ -297,7 +299,7 @@
       });
       if (hasNum) {
         box.appendChild(el("p", "note", "入れたい所をおしてから、数字をおします。"));
-        box.appendChild(keypad(function (d) { cur.input[activeField] = typeDigit(cur.input[activeField], d).slice(0, 2); changed(); }));
+        box.appendChild(keypad(function (d) { enterDigit(cur.input[activeField], d, function (v) { cur.input[activeField] = v; }); }));
       }
     } else if (a.format === "grid") {
       var n = a.size, g = el("div", "agrid"); g.style.gridTemplateColumns = "repeat(" + (n + 1) + ", auto)";
@@ -646,7 +648,7 @@
   $("penClear").addEventListener("click", function () { S.session.cur.strokes = []; save(); redraw(); });
   document.addEventListener("keydown", function (e) {
     if ($("play").hidden || !S.session || curProblem().answer.format !== "number") return;
-    if (/^[0-9]$/.test(e.key)) { S.session.cur.input = typeDigit(S.session.cur.input, e.key); changed(); }
+    if (/^[0-9]$/.test(e.key)) enterDigit(S.session.cur.input, e.key, function (v) { S.session.cur.input = v; });
     else if (e.key === "Backspace") { S.session.cur.input = typeDigit(S.session.cur.input, "del"); changed(); }
     else if (e.key === "Enter") submit();
   });

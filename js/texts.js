@@ -3,7 +3,7 @@
   "use strict";
   g.PZ.TEXT = {
     high: {
-      title: "思考力パズル", today: "今日の5問", todayNote: "いろいろな型をまぜて出します", todayPick: "今日の5問の難しさ", auto: "おまかせ", autoNote: "型ごとに決めた難しさで出します。", fixedNote: function (s) { return "5問とも「" + s + "」で出します。"; }, doneToday: " ・ 今日の5問は終わっています",
+      title: "思考力パズル", today: "今日の5問", todayNote: "いろいろな型をまぜて出します", full: function (n) { return "数字は" + n + "けたまで入ります。直すときは、先に消してください。"; }, todayPick: "今日の5問の難しさ", auto: "おまかせ", autoNote: "型ごとに決めた難しさで出します。", fixedNote: function (s) { return "5問とも「" + s + "」で出します。"; }, doneToday: " ・ 今日の5問は終わっています",
       review: "復習", reviewNote: function (n) { return n ? "今日の復習は " + n + "問" : "今日の復習はありません"; },
       practice: "型を選んで練習", pickType: "型を選ぶ", pickLevel: "難しさを選ぶ", practiceGo: function (n) { return n + "問 練習する"; }, practiceLabel: function (s) { return s + "の練習"; },
       resume: function (l, i) { return "とちゅうの問題があります(" + l + "・" + i + "問目)。"; }, goOn: "つづきから", discard: "やめて、新しく始める",
@@ -20,7 +20,7 @@
       legend: "○は1回目で正解、△は2回目で正解、×は復習に出る問題です。", missNote: "×の問題は、あした「復習」に出ます。"
     },
     kids: {
-      title: "かんがえる ぱずる", today: "きょうの 5もん", todayNote: "いろいろな もんだいが でるよ", todayPick: "きょうの 5もんの むずかしさ", auto: "おまかせ", autoNote: "おうちの ひとが きめた むずかしさで でるよ。", fixedNote: function (s) { return "5もんとも「" + s + "」で でるよ。"; }, doneToday: " ・ きょうの 5もんは おわったよ",
+      title: "かんがえる ぱずる", today: "きょうの 5もん", todayNote: "いろいろな もんだいが でるよ", full: function () { return "すうじは もう はいらないよ。けしてから いれてね。"; }, todayPick: "きょうの 5もんの むずかしさ", auto: "おまかせ", autoNote: "おうちの ひとが きめた むずかしさで でるよ。", fixedNote: function (s) { return "5もんとも「" + s + "」で でるよ。"; }, doneToday: " ・ きょうの 5もんは おわったよ",
       review: "もういちど", reviewNote: function (n) { return n ? "まえに まちがえた もんだいが " + n + "もん あるよ" : "きょうは ないよ"; },
       practice: "えらんで あそぶ", pickType: "もんだいを えらぶ", pickLevel: "むずかしさを えらぶ", practiceGo: function (n) { return n + "もん やってみる"; }, practiceLabel: function (s) { return s; },
       resume: function (l, i) { return "とちゅうの もんだいが あるよ(" + l + "・" + i + "もんめ)。"; }, goOn: "つづきから", discard: "やめて、あたらしく はじめる",

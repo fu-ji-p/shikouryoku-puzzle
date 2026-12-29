@@ -110,8 +110,7 @@
   }
 
   PZ.register({
-    id: "rule", name: "規則を見つける", trendId: "T08", trial: true, // お試し中: 「今日の5問」には出さない。保護者の確認が済んだらこの印を外す
-    subs: ["chain", "grid", "cycle"],
+    id: "rule", name: "規則を見つける", trendId: "T08", subs: ["chain", "grid", "cycle"],
     subNames: { chain: "つなげる", grid: "数の表", cycle: "くり返し" },
     generate: function (level, rng, sub) { return sub === "chain" ? genChain(level, rng) : sub === "grid" ? genGrid(level, rng) : genCycle(level, rng); }
   });

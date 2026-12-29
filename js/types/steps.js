@@ -154,8 +154,7 @@
   }
 
   PZ.register({
-    id: "steps", name: "手順・操作", trendId: "T09", trial: true, // お試し中: 「今日の5問」には出さない。保護者の確認が済んだらこの印を外す
-    subs: ["arrows", "lights", "buttons"],
+    id: "steps", name: "手順・操作", trendId: "T09", subs: ["arrows", "lights", "buttons"],
     subNames: { arrows: "矢印のマス", lights: "ランプとスイッチ", buttons: "計算ボタン" },
     generate: function (level, rng, sub) { return sub === "arrows" ? genArrows(level, rng) : sub === "lights" ? genLights(level, rng) : genButtons(level, rng); }
   });

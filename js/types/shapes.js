@@ -159,8 +159,7 @@
   }
 
   PZ.register({
-    id: "shapes", name: "図形を見つける", trendId: "T05", trial: true, // お試し中: 「今日の5問」には出さない。保護者の確認が済んだらこの印を外す
-    subs: ["squares", "rects", "same"],
+    id: "shapes", name: "図形を見つける", trendId: "T05", subs: ["squares", "rects", "same"],
     subNames: { squares: "点から正方形", rects: "長方形を数える", same: "同じ形を見分ける" },
     generate: function (level, rng, sub) { return sub === "squares" ? genSquares(level, rng) : sub === "rects" ? genRects(level, rng) : genSame(level, rng); }
   });

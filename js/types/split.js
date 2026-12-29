@@ -136,8 +136,7 @@
   }
 
   PZ.register({
-    id: "split", name: "図形の分割", trendId: "T06", trial: true, // お試し中: 「今日の5問」には出さない。保護者の確認が済んだらこの印を外す
-    subs: ["tile", "line"],
+    id: "split", name: "図形の分割", trendId: "T06", subs: ["tile", "line"],
     subNames: { tile: "同じ形に分ける", line: "同じ広さに分ける" },
     generate: function (level, rng, sub) { return sub === "tile" ? genTile(level, rng) : genLine(level, rng); }
   });

@@ -209,8 +209,7 @@
   }
 
   PZ.register({
-    id: "numlogic", name: "数の推理", trendId: "T02", trial: true, // お試し中: 「今日の5問」には出さない。保護者の確認が済んだらこの印を外す
-    subs: ["guess", "diff", "scale"],
+    id: "numlogic", name: "数の推理", trendId: "T02", subs: ["guess", "diff", "scale"],
     subNames: { guess: "数の手がかり", diff: "ちがいに注目", scale: "てんびん" },
     generate: function (level, rng, sub) { return sub === "guess" ? genGuess(level, rng) : sub === "diff" ? genDiff(level, rng) : genScale(level, rng); }
   });
